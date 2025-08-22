@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>System Monitor Dashboard</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+          }
+          
+          body {
+            font-family: Arial, sans-serif;
+            background: #f9f9f9;
+            height: 100vh;
+            overflow: hidden;
+          }
+          
+          .main-container {
+            display: flex;
+            height: 100vh;
+          }
+          
+          /* Sidebar Styles */
+          .sidebar {
+            width: 240px;
+            background: #e74c3c;
+            color: white;
+            padding: 20px 0 0 0;
+            border-right: 1px solid #ccc;
+            overflow-y: auto;
+            flex-shrink: 0;
+          }
+          
+          .sidebar h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 24px;
+            padding: 0 20px;
+          }
+          
+          .host-item {
+            background: #fff;
+            color: #333;
+            margin: 10px 16px;
+            padding: 12px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(44,62,80,0.04);
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+          }
+          
+          .host-item:hover {
+            background: #f8f9fa;
+            border: 2px solid #e74c3c;
+            transform: translateY(-1px);
+          }
+          
+          .host-item.active {
+            background: #e74c3c;
+            color: white;
+            border: 2px solid #c0392b;
+          }
+          
+          .host-name {
+            font-size: 16px;
+            margin-bottom: 5px;
+          }
+          
+          .host-info {
+            font-size: 12px;
+            font-weight: normal;
+            opacity: 0.8;
+          }
+          
+          .refresh-btn {
+            width: calc(100% - 32px);
+            margin: 20px 16px;
+            padding: 12px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            transition: background 0.2s ease;
+          }
+          
+          .refresh-btn:hover {
+            background: #229954;
+          }
+          
+          /* Main Content Styles */
+          .main-content {
+            flex: 1;
+            padding: 0;
+            min-width: 0;
+            overflow-y: auto;
+            background: #fff;
+          }
+          
+          .host-header {
+            background: #e74c3c;
+            color: white;
+            padding: 18px 24px;
+            font-size: 21px;
+            border-radius: 0 0 8px 0;
+            border-bottom: 2px solid #c0392b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          }
+          
+          .host-header h1 {
+            margin: 0;
+            font-size: 24px;
+          }
+          
+          .history-btn {
+            background: #f39c12;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.2s ease;
+          }
+          
+          .history-btn:hover {
+            background: #d68910;
+          }
+          
+          /* Tab Navigation */
+          .tab-container {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+          }
+          
+          .tabs {
+            display: flex;
+            border-bottom: 1px solid #ecf0f1;
+            background: #f8f9fa;
+          }
+          
+          .tab-btn {
+            flex: 1;
+            font-size: 17px;
+            padding: 15px 20px;
+            background: none;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            color: #e74c3c;
+            font-weight: bold;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s ease;
+          }
+          
+          .tab-btn:hover {
+            background: #ecf0f1;
+          }
+          
+          .tab-btn.active {
+            background: #fff;
+            border-bottom: 3px solid #e74c3c;
+            color: #2c3e50;
+          }
+          
+          .tab-content {
+            display: none;
+            background: #fff;
+            padding: 25px 30px;
+            min-height: 400px;
+          }
+          
+          .tab-content.active {
+            display: block;
+          }
+          
+          /* System Details Table */
+          .system-details-table {
+            max-width: 800px;
+            margin: 0 auto;
+          }
+          
+          .system-details-table table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 16px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+          }
+          
+          .system-details-table td {
+            padding: 14px 18px;
+            border-bottom: 1px solid #f2f2f2;
+          }
+          
+          .system-details-table tr:last-child td {
+            border-bottom: none;
+          }
+          
+          .system-details-table td:first-child {
+            font-weight: bold;
+            width: 220px;
+            background: #fdecea;
+            color: #2c3e50;
+          }
+          
+          .system-details-table td:last-child {
+            color: #34495e;
+            background: #ffffff;
+          }
+          
+          .system-details-table tr:hover {
+            background: #f8f9fa;
+          }
+          
+          /* Process Details */
+          .processes-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fdecea;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            padding: 15px 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+          }
+          
+          .processes-controls input {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 280px;
+            font-size: 14px;
+            transition: border-color 0.2s ease;
+          }
+          
+          .processes-controls input:focus {
+            outline: none;
+            border-color: #e74c3c;
+            box-shadow: 0 0 0 2px rgba(231, 76, 60, 0.1);
+          }
+          
+          #processCount {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 16px;
+          }
+          
+          /* Process Table */
+          .processes-container table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            font-size: 15px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+          }
+          
+          .processes-container th {
+            background: #e74c3c;
+            color: white;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #c0392b;
+          }
+          
+          .processes-container td {
+            padding: 10px 15px;
+            border-bottom: 1px solid #f2f2f2;
+          }
+          
+          .processes-container tr:hover {
+            background: #f8f9fa;
+          }
+          
+          .processes-container tr:last-child td {
+            border-bottom: none;
+          }
+          
+          .toggle {
+            cursor: pointer;
+            color: #e74c3c;
+            font-weight: bold;
+            margin-right: 10px;
+            width: 18px;
+            display: inline-block;
+            text-align: center;
+            transition: color 0.2s ease;
+          }
+          
+          .toggle:hover {
+            color: #c0392b;
+          }
+          
+          .child-row {
+            display: none;
+          }
+          
+          .indent-0 td:first-child { padding-left: 15px; }
+          .indent-1 td:first-child { padding-left: 35px; }
+          .indent-2 td:first-child { padding-left: 55px; }
+          .indent-3 td:first-child { padding-left: 75px; }
+          .indent-4 td:first-child { padding-left: 95px; }
+          
+          /* Modal Styles */
+          .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+          }
+          
+          .modal-content {
+            background: white;
+            width: 95%;
+            max-width: 900px;
+            max-height: 85%;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+          }
+          
+          .modal-header {
+            background: #e74c3c;
+            color: white;
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          }
+          
+          .modal-header h2 {
+            margin: 0;
+            font-size: 22px;
+          }
+          
+          .close-btn {
+            background: #c0392b;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.2s ease;
+          }
+          
+          .close-btn:hover {
+            background: #a93226;
+          }
+          
+          #historyContent {
+            padding: 25px;
+            max-height: 600px;
+            overflow-y: auto;
+          }
+          
+          .history-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+          }
+          
+          .history-item {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            background: #fafafa;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+          }
+          
+          .history-item:hover {
+            background: #f0f0f0;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transform: translateY(-1px);
+          }
+          
+          .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0;
+          }
+          
+          .history-timestamp {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 18px;
+          }
+          
+          .history-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            align-items: center;
+          }
+          
+          .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+          }
+          
+          .stat-label {
+            color: #7f8c8d;
+            font-size: 12px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+          }
+          
+          .stat-value {
+            font-weight: bold;
+            font-size: 16px;
+            color: #2c3e50;
+          }
+          
+          .cpu-usage { color: #e74c3c; }
+          .memory-usage { color: #f39c12; }
+          .disk-usage { color: #27ae60; }
+          .process-count { color: #3498db; }
+          
+          /* Welcome Message */
+          .welcome {
+            text-align: center;
+            margin-top: 100px;
+            color: #7f8c8d;
+            padding: 40px;
+          }
+          
+          .welcome h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+            color: #2c3e50;
+          }
+          
+          .welcome p {
+            font-size: 18px;
+            opacity: 0.8;
+          }
+          
+          /* Responsive Design */
+          @media (max-width: 1024px) {
+            .system-details-table table {
+              width: 100%;
+            }
+            
+            .history-stats {
+              grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+              gap: 10px;
+            }
+            
+            .stat-item {
+              padding: 8px;
+            }
+          }
+          
+          @media (max-width: 768px) {
+            .main-container {
+              flex-direction: column;
+            }
+            
+            .sidebar {
+              width: 100%;
+              height: auto;
+              max-height: 200px;
+              overflow-y: auto;
+            }
+            
+            .host-header {
+              flex-direction: column;
+              gap: 10px;
+              align-items: flex-start;
+            }
+            
+            .host-header h1 {
+              font-size: 20px;
+            }
+            
+            .tabs {
+              flex-direction: column;
+            }
+            
+            .tab-content {
+              padding: 15px;
+            }
+            
+            .processes-controls {
+              flex-direction: column;
+              gap: 10px;
+              align-items: stretch;
+            }
+            
+            .processes-controls input {
+              width: 100%;
+            }
+            
+            .modal-content {
+              width: 98%;
+              max-height: 90%;
+            }
+            
+            .history-stats {
+              grid-template-columns: repeat(2, 1fr);
+            }
+          }
+          
+          @media (max-width: 480px) {
+            .sidebar h2 {
+              font-size: 20px;
+            }
+            
+            .host-item {
+              margin: 5px 8px;
+              padding: 10px;
+            }
+            
+            .system-details-table td {
+              padding: 10px 12px;
+              font-size: 14px;
+            }
+            
+            .system-details-table td:first-child {
+              width: 150px;
+            }
+            
+            .processes-container th,
+            .processes-container td {
+              padding: 8px 10px;
+              font-size: 13px;
+            }
+            
+            .history-stats {
+              grid-template-columns: 1fr;
+            }
+          }
+          
+    </style>
+</head>
+<body>
+  <div class="main-container">
+    <!-- Sidebar for Hosts -->
+    <div class="sidebar">
+      <h2>Systems</h2>
+      <div id="hostsList"></div>
+      <button onclick="loadHosts()" class="refresh-btn">🔄 Refresh</button>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+      <div id="hostDetail" style="display:none;">
+        <div class="host-header">
+          <h1 id="currentHost">Select a System</h1>
+          <button onclick="showHistoricalData()" class="history-btn">📊 View History</button>
+        </div>
+        <div class="tab-container">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="system" onclick="showTab('system')">System Details</button>
+            <button class="tab-btn" data-tab="processes" onclick="showTab('processes')">Processes Details</button>
+          </div>
+          <div id="systemTab" class="tab-content active">
+            <div class="system-details-table">
+              <table>
+                <tbody id="systemDetailsBody">
+                  <!-- System details will appear here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div id="processesTab" class="tab-content">
+            <div class="processes-controls">
+              <input type="text" id="searchInput" placeholder="Search by name or PID" oninput="filterProcesses()">
+              <span id="processCount"></span>
+            </div>
+            <div id="processesContainer"></div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Historical Data Modal -->
+      <div id="historyModal" class="modal" style="display:none;">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>📊 Historical System Data</h2>
+            <button onclick="closeHistoryModal()" class="close-btn">✕ Close</button>
+          </div>
+          <div id="historyContent"></div>
+        </div>
+      </div>
+
+      <div id="welcomeMessage" class="welcome">
+        <h2>Welcome to System Monitor</h2>
+        <p>Select a system from the sidebar to view its details.</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    let currentHost = null;
+    let fullProcessMap = null;
+    let fullRoots = null;
+    let allHosts = [];
+
+    // Initialize the application
+    document.addEventListener('DOMContentLoaded', function() {
+    console.log('System Monitor Dashboard loaded');
+    loadHosts();
+    });
+
+    // Load all available hosts from the backend
+    function loadHosts() {
+    console.log('Loading hosts from backend...');
+    
+    fetch('/api/hosts/')
+        .then(resp => {
+        if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+        }
+        return resp.json();
+        })
+        .then(data => {
+        console.log('Loaded hosts:', data.hosts);
+        allHosts = data.hosts;
+        renderHostsList(data.hosts);
+        })
+        .catch(err => {
+        console.error('Error loading hosts:', err);
+        const container = document.getElementById('hostsList');
+        container.innerHTML = `
+            <div style="color: #e74c3c; padding: 15px; text-align: center; font-size: 14px;">
+            <div>❌ Failed to load systems</div>
+            <div style="margin-top: 5px; font-size: 12px; opacity: 0.8;">
+                ${err.message}
+            </div>
+            </div>
+        `;
+        });
+    }
+
+    // Render the list of hosts in the sidebar
+    function renderHostsList(hosts) {
+    const container = document.getElementById('hostsList');
+    container.innerHTML = '';
+
+    if (hosts.length === 0) {
+        container.innerHTML = `
+        <div style="color: white; padding: 15px; text-align: center; font-size: 14px; opacity: 0.8;">
+            No systems found. Make sure your agents are running and sending data.
+        </div>
+        `;
+        return;
+    }
+
+    hosts.forEach(host => {
+        const div = document.createElement('div');
+        div.className = 'host-item';
+        div.innerHTML = `
+        <div class="host-name">${host.hostname}</div>
+        <div class="host-info">
+            ${host.platform}<br>
+            ${host.cpu_count} cores • ${host.total_memory_gb}GB RAM<br>
+            ${host.process_count} processes
+        </div>
+        `;
+        div.onclick = () => selectHost(host.hostname, div);
+        container.appendChild(div);
+    });
+    }
+
+    // Select a host and load its details
+    function selectHost(hostname, element) {
+    console.log('Selected host:', hostname);
+    
+    // Update active state in sidebar
+    document.querySelectorAll('.host-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    element.classList.add('active');
+
+    // Update UI
+    currentHost = hostname;
+    document.getElementById('currentHost').textContent = hostname;
+    document.getElementById('hostDetail').style.display = 'block';
+    document.getElementById('welcomeMessage').style.display = 'none';
+
+    // Reset to system details tab
+    showTab('system');
+
+    // Load host details
+    loadHostDetail(hostname);
+    }
+
+    // Load detailed information for a specific host
+    function loadHostDetail(hostname) {
+    console.log('Loading details for host:', hostname);
+    
+    // Show loading state
+    document.getElementById('systemDetailsBody').innerHTML = `
+        <tr><td colspan="2" style="text-align: center; padding: 30px; color: #7f8c8d;">
+        🔄 Loading system details...
+        </td></tr>
+    `;
+
+    fetch(`/api/hosts/${hostname}/`)
+        .then(resp => {
+        if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+        }
+        return resp.json();
+        })
+        .then(data => {
+        console.log('Loaded host details:', data);
+        renderSystemDetails(data);
+        setupProcessesData(data.processes);
+        })
+        .catch(err => {
+        console.error('Error loading host details:', err);
+        document.getElementById('systemDetailsBody').innerHTML = `
+            <tr><td colspan="2" style="text-align: center; padding: 30px; color: #e74c3c;">
+            ❌ Error loading system details<br>
+            <small style="font-weight: normal; opacity: 0.8;">${err.message}</small>
+            </td></tr>
+        `;
+        });
+    }
+
+    // Render system details in the table format
+    function renderSystemDetails(system) {
+    const tbody = document.getElementById('systemDetailsBody');
+    tbody.innerHTML = '';
+
+    const details = [
+        ['Name', system.hostname],
+        ['Operating System', system.platform],
+        ['Processor', system.processor],
+        ['Number of Cores', system.cpu_count],
+        ['Number of Threads', system.cpu_threads || (system.cpu_count * 2)],
+        ['RAM (GB)', (system.total_memory / (1024**3)).toFixed(1)],
+        ['Used RAM (GB)', (system.used_memory / (1024**3)).toFixed(1)],
+        ['Available RAM (GB)', (system.available_memory / (1024**3)).toFixed(1)],
+        ['Storage Free (GB)', (system.free_disk / (1024**3)).toFixed(0)],
+        ['Storage Total (GB)', (system.total_disk / (1024**3)).toFixed(0)],
+        ['Storage Used (GB)', ((system.total_disk - system.free_disk) / (1024**3)).toFixed(0)]
+    ];
+
+    details.forEach(([label, value]) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+        <td>${label}</td>
+        <td>${value}</td>
+        `;
+        tbody.appendChild(row);
+    });
+    }
+
+    // Setup process data for the processes tab
+    function setupProcessesData(processes) {
+    console.log('Setting up processes data:', processes.length, 'processes');
+    
+    const { pidMap, roots } = buildProcessTree(processes);
+    fullProcessMap = pidMap;
+    fullRoots = roots;
+    
+    // Update process count
+    document.getElementById('processCount').textContent = `${processes.length} processes`;
+    
+    // Render process table if processes tab is active
+    if (document.getElementById('processesTab').classList.contains('active')) {
+        renderProcessTable(roots, pidMap);
+    }
+    }
+
+    // Switch between tabs
+    function showTab(tabName) {
+    console.log('Switching to tab:', tabName);
+    
+    // Update tab buttons
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+
+    // Update tab content
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    document.getElementById(tabName + 'Tab').classList.add('active');
+    
+    // Render process table when switching to processes tab
+    if (tabName === 'processes' && fullRoots && fullProcessMap) {
+        renderProcessTable(fullRoots, fullProcessMap);
+    }
+    }
+
+    // Build hierarchical process tree structure
+    function buildProcessTree(processes) {
+    const pidMap = {};
+    
+    // Initialize process objects
+    processes.forEach(proc => {
+        proc.children = [];
+        pidMap[proc.pid] = proc;
+    });
+
+    const roots = [];
+    
+    // Build parent-child relationships
+    processes.forEach(proc => {
+        if (proc.parent_pid && pidMap[proc.parent_pid] && proc.parent_pid !== proc.pid) {
+        pidMap[proc.parent_pid].children.push(proc);
+        proc.level = (pidMap[proc.parent_pid].level || 0) + 1;
+        } else {
+        roots.push(proc);
+        proc.level = 0;
+        }
+    });
+
+    // Sort roots by name for consistent display
+    roots.sort((a, b) => a.name.localeCompare(b.name));
+
+    return { pidMap, roots };
+    }
+
+    // Create a table row for a process
+    function createTableRow(proc, pidMap) {
+    const tr = document.createElement('tr');
+    tr.id = `proc-${proc.pid}`;
+    tr.classList.add(`indent-${proc.level}`);
+
+    // Hide child processes initially
+    if (proc.level > 0) {
+        tr.classList.add('child-row');
+        tr.style.display = 'none';
+    }
+
+    // Toggle button for processes with children
+    const toggleTd = document.createElement('td');
+    if (proc.children.length > 0) {
+        const toggle = document.createElement('span');
+        toggle.textContent = '▶';
+        toggle.className = 'toggle';
+        toggle.title = `Toggle ${proc.children.length} child processes`;
+
+        toggle.onclick = (e) => {
+        e.stopPropagation();
+        const expanded = toggle.textContent === '▼';
+        toggle.textContent = expanded ? '▶' : '▼';
+        toggleChildRows(proc.pid, !expanded, pidMap);
+        };
+
+        toggleTd.appendChild(toggle);
+    } else {
+        toggleTd.innerHTML = '&nbsp;';
+    }
+    tr.appendChild(toggleTd);
+
+    // Process name
+    const nameTd = document.createElement('td');
+    nameTd.textContent = proc.name;
+    nameTd.title = proc.name;
+    tr.appendChild(nameTd);
+
+    // Process ID
+    const pidTd = document.createElement('td');
+    pidTd.textContent = proc.pid;
+    tr.appendChild(pidTd);
+
+    // CPU usage
+    const cpuTd = document.createElement('td');
+    cpuTd.textContent = proc.cpu_usage.toFixed(1) + '%';
+    tr.appendChild(cpuTd);
+
+    // Memory usage
+    const memTd = document.createElement('td');
+    memTd.textContent = proc.memory_usage.toFixed(1) + '%';
+    tr.appendChild(memTd);
+
+    return tr;
+    }
+
+    // Toggle visibility of child processes
+    function toggleChildRows(pid, show, pidMap) {
+    pidMap[pid].children.forEach(child => {
+        const row = document.getElementById(`proc-${child.pid}`);
+        if (row) {
+        row.style.display = show ? 'table-row' : 'none';
+        
+        // Recursively hide grandchildren when collapsing
+        if (!show) {
+            toggleChildRows(child.pid, false, pidMap);
+            const toggleSpan = row.querySelector('.toggle');
+            if (toggleSpan) toggleSpan.textContent = '▶';
+        }
+        }
+    });
+    }
+
+    // Render the process table
+    function renderProcessTable(roots, pidMap) {
+    console.log('Rendering process table with', roots.length, 'root processes');
+    
+    const container = document.getElementById('processesContainer');
+    container.innerHTML = '';
+
+    if (roots.length === 0) {
+        container.innerHTML = `
+        <div style="text-align: center; padding: 50px; color: #7f8c8d;">
+            <h3>No Processes Found</h3>
+            <p>No process data available for this system.</p>
+        </div>
+        `;
+        return;
+    }
+
+    const table = document.createElement('table');
+    table.className = 'processes-container';
+
+    // Table header
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    [' ', 'Process Name', 'PID', 'CPU Usage', 'Memory Usage'].forEach(text => {
+        const th = document.createElement('th');
+        th.textContent = text;
+        headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    // Table body
+    const tbody = document.createElement('tbody');
+
+    function addRows(processList) {
+        processList.forEach(proc => {
+        tbody.appendChild(createTableRow(proc, pidMap));
+        if (proc.children.length > 0) {
+            // Sort children by name
+            proc.children.sort((a, b) => a.name.localeCompare(b.name));
+            addRows(proc.children);
+        }
+        });
+    }
+
+    addRows(roots);
+    table.appendChild(tbody);
+    container.appendChild(table);
+    }
+
+    // Filter processes based on search query
+    function filterProcesses() {
+    const query = document.getElementById('searchInput').value.toLowerCase().trim();
+    
+    if (!fullProcessMap || !fullRoots) return;
+
+    if (!query) {
+        // Show all processes when search is empty
+        renderProcessTable(fullRoots, fullProcessMap);
+        return;
+    }
+
+    console.log('Filtering processes with query:', query);
+
+    // Clone the process tree to avoid modifying original data
+    function cloneProcess(proc) {
+        return {
+        ...proc,
+        children: proc.children.map(cloneProcess)
+        };
+    }
+
+    const clonedRoots = fullRoots.map(cloneProcess);
+    
+    function filterNode(proc) {
+        const nameMatch = proc.name.toLowerCase().includes(query);
+        const pidMatch = String(proc.pid).includes(query);
+        
+        // Filter children recursively
+        proc.children = proc.children.filter(filterNode);
+        
+        // Include this process if it matches or has matching children
+        return nameMatch || pidMatch || proc.children.length > 0;
+    }
+
+    const filteredRoots = clonedRoots.filter(filterNode);
+    renderProcessTable(filteredRoots, fullProcessMap);
+    }
+
+    // Show historical data modal
+    function showHistoricalData() {
+    if (!currentHost) {
+        alert('Please select a host first');
+        return;
+    }
+
+    console.log('Loading historical data for host:', currentHost);
+    
+    document.getElementById('historyModal').style.display = 'flex';
+    document.getElementById('historyContent').innerHTML = `
+        <div style="text-align: center; padding: 40px; color: #7f8c8d;">
+        🔄 Loading historical data...
+        </div>
+    `;
+
+    fetch(`/api/hosts/${currentHost}/history/`)
+        .then(resp => {
+        if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+        }
+        return resp.json();
+        })
+        .then(data => {
+        console.log('Loaded historical data:', data);
+        renderHistoricalData(data);
+        })
+        .catch(err => {
+        console.error('Error loading historical data:', err);
+        document.getElementById('historyContent').innerHTML = `
+            <div style="text-align: center; color: #e74c3c; padding: 40px;">
+            <h3>❌ Error Loading Historical Data</h3>
+            <p>${err.message}</p>
+            <p style="font-size: 14px; opacity: 0.8; margin-top: 20px;">
+                Make sure the backend is running and the host has historical data.<br>
+                Historical data appears after the agent has collected multiple snapshots.
+            </p>
+            </div>
+        `;
+        });
+    }
+
+    // Render historical data in the modal
+    function renderHistoricalData(data) {
+    const container = document.getElementById('historyContent');
+    container.innerHTML = '';
+
+    if (!data.snapshots || data.snapshots.length === 0) {
+        container.innerHTML = `
+        <div style="text-align: center; padding: 40px; color: #7f8c8d;">
+            <h3>📊 No Historical Data Available</h3>
+            <p>No historical snapshots found for <strong>${data.hostname}</strong>.</p>
+            <p style="font-size: 14px; opacity: 0.8; margin-top: 20px;">
+            Historical data will appear after your agent has collected multiple snapshots.<br>
+            Each snapshot is created every time the agent sends data to the backend.
+            </p>
+        </div>
+        `;
+        return;
+    }
+
+    // Header
+    const header = document.createElement('div');
+    header.innerHTML = `
+        <h3 style="margin: 0 0 25px 0; color: #2c3e50; text-align: center;">
+        📊 Historical Data for ${data.hostname}
+        <span style="color: #7f8c8d; font-size: 16px; font-weight: normal;">
+            (${data.snapshots.length} snapshots)
+        </span>
+        </h3>
+    `;
+    container.appendChild(header);
+
+    // Timeline
+    const timeline = document.createElement('div');
+    timeline.className = 'history-timeline';
+
+    data.snapshots.forEach((snapshot, index) => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        
+        const timestamp = new Date(snapshot.timestamp).toLocaleString();
+        const isLatest = index === 0;
+        
+        item.innerHTML = `
+        <div class="history-header">
+            <div class="history-timestamp">
+            📅 ${timestamp} ${isLatest ? '(Latest)' : ''}
+            </div>
+        </div>
+        <div class="history-stats">
+            <div class="stat-item">
+            <div class="stat-label">CPU Usage</div>
+            <div class="stat-value cpu-usage">${snapshot.cpu_percentage.toFixed(1)}%</div>
+            </div>
+            <div class="stat-item">
+            <div class="stat-label">Memory Usage</div>
+            <div class="stat-value memory-usage">${snapshot.memory_percentage.toFixed(1)}%</div>
+            </div>
+            <div class="stat-item">
+            <div class="stat-label">Disk Usage</div>
+            <div class="stat-value disk-usage">${snapshot.disk_percentage.toFixed(1)}%</div>
+            </div>
+            <div class="stat-item">
+            <div class="stat-label">Processes</div>
+            <div class="stat-value process-count">${snapshot.process_count}</div>
+            </div>
+            <div class="stat-item">
+            <div class="stat-label">Platform</div>
+            <div class="stat-value">${snapshot.system_info.platform}</div>
+            </div>
+            <div class="stat-item">
+            <div class="stat-label">CPU Cores</div>
+            <div class="stat-value">${snapshot.system_info.cpu_count}</div>
+            </div>
+            <div class="stat-item">
+            <div class="stat-label">Total RAM</div>
+            <div class="stat-value">${snapshot.system_info.total_memory_gb}GB</div>
+            </div>
+            <div class="stat-item">
+            <div class="stat-label">Total Disk</div>
+            <div class="stat-value">${snapshot.system_info.total_disk_gb}GB</div>
+            </div>
+        </div>
+        `;
+        
+        timeline.appendChild(item);
+    });
+
+    container.appendChild(timeline);
+    }
+
+    // Close the historical data modal
+    function closeHistoryModal() {
+    document.getElementById('historyModal').style.display = 'none';
+    }
+
+    // Close modal when clicking outside of it
+    document.addEventListener('click', function(event) {
+    const modal = document.getElementById('historyModal');
+    if (event.target === modal) {
+        closeHistoryModal();
+    }
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(event) {
+    // ESC key closes modal
+    if (event.key === 'Escape') {
+        closeHistoryModal();
+    }
+    
+    // F5 or Ctrl+R refreshes hosts list
+    if (event.key === 'F5' || (event.ctrlKey && event.key === 'r')) {
+        event.preventDefault();
+        loadHosts();
+    }
+    });
+
+    // Error handling for uncaught errors
+    window.addEventListener('error', function(event) {
+    console.error('JavaScript error:', event.error);
+    });
+
+    // Log when the script is fully loaded
+    console.log('System Monitor Dashboard script loaded successfully');
+
+  </script>
+</body>
+</html>
